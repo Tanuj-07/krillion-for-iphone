@@ -5,7 +5,7 @@
 // Diagnostics: open krillion.io/#kfidebug, then run the fix. A panel of live
 // numbers appears at the top; a screenshot of it shows what the phone is doing.
 (function () {
-  var VERSION = '3';
+  var VERSION = '4';
   if (location.hostname.indexOf('krillion') === -1) { alert('Open krillion.io first, then tap this again.'); return; }
   if (window.__kfi) { window.__kfi.update(); window.__kfi.toast('Fix already on'); return; }
 
@@ -32,6 +32,13 @@
     height: var(--kfi-h, 100%) !important; translate: none !important;
   }
   html.kfi-typing .ds-root .ds-dock { bottom: 0 !important; }
+
+  /* Glide small corrections (keyboard height arriving, ads hiding) instead of snapping */
+  html.kfi-typing .ds-root { transition: height .26s cubic-bezier(.25,.8,.25,1) !important; }
+  html.kfi-typing .ds-card { transition: translate .26s cubic-bezier(.25,.8,.25,1) !important; }
+  @media (prefers-reduced-motion: reduce) {
+    html.kfi-typing .ds-root, html.kfi-typing .ds-card { transition: none !important; }
+  }
 
   /* Keyboard up: hide the ad (and anything else marked as covering the game) until it closes.
      Hidden, not removed, so nothing reloads; taps go through to the game. */
@@ -129,7 +136,10 @@
     var hud = g.querySelector('.ds-hud');
     var gameTop = g.getBoundingClientRect().top;
     var hudBottom = hud ? hud.getBoundingClientRect().bottom - gameTop : 50;
-    var natural = card.getBoundingClientRect().top - gameTop - cardShift;
+    // Where the card would be with no shift. Read the shift actually applied right now
+    // (it glides, so mid-way it isn't cardShift yet).
+    var applied = parseFloat((getComputedStyle(card).translate || '').split(' ')[1]) || 0;
+    var natural = card.getBoundingClientRect().top - gameTop - applied;
     var shift = Math.round(Math.max(44, hudBottom) + 6 - natural);
     if (shift !== cardShift) { cardShift = shift; html.style.setProperty('--kfi-card-shift', shift + 'px'); }
   }
@@ -167,7 +177,10 @@
 
   // Typing: game = visible area (top/height). With the keyboard up, ads covering it are
   // hidden; anything still covering it after that is kept clear by shrinking the game.
+  var exitTimer = 0;
   function applyTyping(top, height, kbOpen) {
+    clearTimeout(exitTimer);
+    exitTimer = 0;
     if (kbOpen) {
       html.classList.add('kfi-noad');
       hideCoverers(top + height);
@@ -176,6 +189,14 @@
     }
     var cover = coverAbove(top + height);
     info.cover = cover;
+    var g = game();
+    if (!html.classList.contains('kfi-typing') && g) {
+      // Start from the game's current size so the change glides
+      setVar('--kfi-top', Math.max(0, top));
+      setVar('--kfi-h', g.getBoundingClientRect().height);
+      html.classList.add('kfi-typing');
+      void g.offsetHeight;
+    }
     setVar('--kfi-top', Math.max(0, top));
     setVar('--kfi-h', height - cover);
     html.classList.add('kfi-typing');
@@ -185,9 +206,19 @@
   function clearTyping() {
     stopCard();
     unhideAll();
-    html.classList.remove('kfi-typing', 'kfi-kb');
-    html.style.removeProperty('--kfi-top');
-    html.style.removeProperty('--kfi-h');
+    if (!html.classList.contains('kfi-typing')) return;
+    html.classList.remove('kfi-kb');
+    if (exitTimer) return;
+    // Glide back down to the normal size, then hand the layout back to the site
+    var bottom = siteBottom() + (info.lift > 2 ? info.lift : 0);
+    setVar('--kfi-h', html.clientHeight - bottom);
+    exitTimer = setTimeout(function () {
+      exitTimer = 0;
+      html.classList.remove('kfi-typing');
+      html.style.removeProperty('--kfi-top');
+      html.style.removeProperty('--kfi-h');
+      update();
+    }, 280);
   }
 
   // Not typing: raise the game's bottom above Safari's toolbar and any ad covering it
@@ -206,11 +237,42 @@
   // Testing on a computer: pretend a keyboard this tall is up
   var fakeKb = 0;
 
+  // Smooth start: iPhone only reports the keyboard once it has finished rising, and in
+  // the meantime Safari slides the page up so the answer box clears it. So as soon as a
+  // finger touches the answer box, switch to the keyboard layout using the keyboard height
+  // seen last time. The answer box is then already above the keyboard and Safari has no
+  // reason to slide anything; the real height corrects it with a short glide.
+  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  var predictUntil = 0;
+  function kbGuess() {
+    var v = 0;
+    try { v = +localStorage.getItem('kfi-kb') || 0; } catch (e) { v = 0; }
+    return v > 120 ? v : Math.round(html.clientHeight * 0.45);
+  }
+  function rememberKb(px) {
+    try { localStorage.setItem('kfi-kb', String(Math.round(px))); } catch (e) { return; }
+  }
+  function predict() {
+    if (!coarse || !game() || typingInGame()) return;
+    predictUntil = Date.now() + 1200;
+    info.predicted = true;
+    applyTyping(0, html.clientHeight - kbGuess(), true);
+    showDebug();
+  }
+  document.addEventListener('touchstart', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('.ds-root .ds-input')) predict();
+  }, { capture: true, passive: true });
+
   function update() {
     var layoutH = html.clientHeight;
+    var predicting = Date.now() < predictUntil;
     info.typing = typingInGame() || fakeKb > 0;
     if (!vv || !info.typing) {
+      // Finger is down on the answer box and focus is about to arrive: keep the layout
+      if (predicting) { showDebug(); return; }
       if (vv) closedHeight = Math.max(layoutH, vv.height);
+      info.predicted = false;
       clearTyping();
       if (game()) applyLift(layoutH);
       showDebug();
@@ -221,8 +283,19 @@
       applyTyping(0, layoutH - fakeKb, true);
     } else {
       if (Math.abs(vv.scale - 1) > 0.05) { showDebug(); return; }
-      info.kb = Math.max(closedHeight, layoutH) - vv.height > 120;
-      applyTyping(vv.offsetTop, vv.height, info.kb);
+      var base = Math.max(closedHeight, layoutH);
+      info.kb = base - vv.height > 120;
+      if (info.kb) {
+        predictUntil = 0;
+        info.predicted = false;
+        rememberKb(layoutH - vv.height);
+        applyTyping(vv.offsetTop, vv.height, true);
+      } else if (!predicting) {
+        // No keyboard after all (or a hardware keyboard): back to normal
+        info.predicted = false;
+        applyTyping(vv.offsetTop, vv.height, false);
+      }
+      // else: keyboard still rising, keep the predicted layout
     }
     showDebug();
   }
@@ -249,7 +322,7 @@
       'fix v' + VERSION + '  iOS ' + ios.replace(/_/g, '.') + '  ' + (/CriOS/.test(navigator.userAgent) ? 'Chrome' : 'Safari?') + '\n' +
       'inner ' + innerWidth + 'x' + innerHeight + '  client ' + html.clientWidth + 'x' + html.clientHeight + '  scrollY ' + Math.round(scrollY) + '\n' +
       'vv h ' + (vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) + ' scale ' + vv.scale.toFixed(2) : 'none') + '  closedH ' + closedHeight + '\n' +
-      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  phase ' + (g ? g.dataset.phase : '-') +
+      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  pred ' + !!info.predicted + '/' + kbGuess() + '  phase ' + (g ? g.dataset.phase : '-') +
       '  adsHidden ' + html.classList.contains('kfi-noad') + '/' + document.querySelectorAll('[data-kfi-hidden]').length + '\n' +
       'siteAd ' + info.base + '  hidden ' + info.hidden + '  cover ' + info.cover + '  lift ' + info.lift + '\n' +
       'game ' + rect('.ds-root') + '  dock ' + rect('.ds-dock') + '  input ' + rect('.ds-input') + '\n' +
