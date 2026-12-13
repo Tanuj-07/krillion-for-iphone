@@ -2,7 +2,9 @@
 
 An unofficial fan fix for playing [Krillion](https://krillion.io) on iPhone. Not made by or connected to Krillion.
 
-**Get it:** open the project's GitHub Pages site on your phone, tap **Copy the fix**, and save it as a bookmark.
+## [Get the fix: tanuj-07.github.io/krillion-for-iphone](https://tanuj-07.github.io/krillion-for-iphone/)
+
+Open that link on your iPhone, tap **Copy the fix**, and save it as a bookmark. Free, nothing to install.
 
 ## The problem
 
