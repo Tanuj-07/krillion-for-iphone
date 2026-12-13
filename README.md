@@ -18,18 +18,23 @@ When the keyboard opens on iPhone, Krillion slides the whole game up (`--kr-game
 
 It only changes layout. It doesn't touch answers, score or accounts, and runs only on krillion.io.
 
-## Two ways to run it
+## Ways to run it
 
 | | Works in | Setup | Each visit |
 |---|---|---|---|
-| Bookmarklet | Safari, Chrome | save one bookmark | tap the bookmark |
+| Shortcut | Safari | tap Add Shortcut | Share › Fix Krillion |
+| Bookmark | Safari, Chrome | save one short bookmark | tap the bookmark |
 | Userscript | Safari + free [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) app | install app + script | automatic |
+
+The Shortcut and the bookmark are tiny loaders for [`docs/fix.js`](docs/fix.js), fetched fresh on every tap. Pushing a new `fix.js` updates everyone at once. `bookmarklet-full.txt` is a self-contained bookmark that works without the site.
 
 ## Files
 
-- `bookmarklet-src.js`: bookmarklet source
+- `bookmarklet-src.js`: the fix (served as `docs/fix.js`)
 - `krillion-for-iphone.user.js`: userscript version
 - `page-template.html`: the share page
-- `build.js`: `node build.js` builds `bookmarklet.txt` and `docs/` (the Pages site)
+- `make-shortcut-template.html`: steps for building the Shortcut once ([live](https://tanuj-07.github.io/krillion-for-iphone/make-shortcut.html))
+- `shortcut-url.txt`: the Shortcut's iCloud link; when present, the share page shows an Add the Shortcut button
+- `build.js`: `node build.js` builds `docs/` (the Pages site) and `bookmarklet-full.txt`
 
-Testing on a computer: open krillion.io at phone width, run the fix, then `__kfi.fakeKeyboard(336)` (bookmarklet) or `KFI.fakeKeyboard(336)` (userscript) fakes a keyboard; pass `0` to clear it.
+Testing on a computer: open krillion.io at phone width, run the fix, then `__kfi.fakeKeyboard(336)` (bookmark/Shortcut) or `KFI.fakeKeyboard(336)` (userscript) fakes a keyboard; pass `0` to clear it.
