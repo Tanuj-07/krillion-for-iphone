@@ -5,7 +5,7 @@
 // Diagnostics: open krillion.io/#kfidebug, then run the fix. A panel of live
 // numbers appears at the top; a screenshot of it shows what the phone is doing.
 (function () {
-  var VERSION = '4';
+  var VERSION = '5';
   if (location.hostname.indexOf('krillion') === -1) { alert('Open krillion.io first, then tap this again.'); return; }
   if (window.__kfi) { window.__kfi.update(); window.__kfi.toast('Fix already on'); return; }
 
@@ -33,11 +33,13 @@
   }
   html.kfi-typing .ds-root .ds-dock { bottom: 0 !important; }
 
-  /* Glide small corrections (keyboard height arriving, ads hiding) instead of snapping */
+  /* Glide size changes (keyboard height arriving, ads hiding) instead of snapping.
+     The question card is moved frame by frame from script (see cardLoop). */
   html.kfi-typing .ds-root { transition: height .26s cubic-bezier(.25,.8,.25,1) !important; }
-  html.kfi-typing .ds-card { transition: translate .26s cubic-bezier(.25,.8,.25,1) !important; }
+  html.kfi-typing .ds-card .prompt { transition: font-size .22s ease !important; }
+  .ds-card { translate: 0 var(--kfi-card-shift, 0px) !important; }
   @media (prefers-reduced-motion: reduce) {
-    html.kfi-typing .ds-root, html.kfi-typing .ds-card { transition: none !important; }
+    html.kfi-typing .ds-root, html.kfi-typing .ds-card .prompt { transition: none !important; }
   }
 
   /* Keyboard up: hide the ad (and anything else marked as covering the game) until it closes.
@@ -53,10 +55,7 @@
   html.kfi-kb .ds-hud { padding-top: 4px !important; }
   html.kfi-kb .ds-hud .label { font-size: 9px !important; }
   html.kfi-kb .ds-depth-num, html.kfi-kb .ds-score-num { font-size: 20px !important; }
-  html.kfi-kb .ds-card {
-    translate: 0 var(--kfi-card-shift, 0px) !important;
-    padding: 8px 12px !important; animation: none !important;
-  }
+  html.kfi-kb .ds-card { padding: 8px 12px !important; }
   html.kfi-kb .ds-card .rnd, html.kfi-kb .ds-card .hint { display: none !important; }
   html.kfi-kb .ds-card .prompt { font-size: clamp(20px, 6.4vw, 28px) !important; margin: 0 !important; }
   html.kfi-kb .ds-mascot, html.kfi-kb .ds-mute, html.kfi-kb .ds-correction,
@@ -84,8 +83,6 @@
   var html = document.documentElement;
   var vv = window.visualViewport;
   var closedHeight = 0;
-  var cardShift = 0;
-  var cardTimer = 0;
   var raf = 0;
   var info = {};
   var debug = /kfidebug/.test(location.hash);
@@ -129,23 +126,41 @@
     return parseFloat(getComputedStyle(html).getPropertyValue('--kr-ad-bottom')) || 0;
   }
 
-  function alignCard() {
+  // The question card scrolls with the ocean, and the ocean shifts whenever the game
+  // changes size. So every frame: find where the card would naturally be, and place it
+  // part of the way (cardP, eased) towards its spot under the depth/score bar. cardP
+  // runs 0 -> 1 over 260 ms when the keyboard comes up and back to 0 when it goes.
+  var CARD_MS = 260;
+  var cardP = 0;
+  var cardTarget = 0;
+  var cardRaf = 0;
+  var cardLast = 0;
+  function cardLoop(ts) {
+    cardRaf = 0;
+    var dt = cardLast ? Math.min(ts - cardLast, 50) : 16;
+    cardLast = ts;
+    var step = dt / CARD_MS;
+    if (cardP < cardTarget) cardP = Math.min(cardTarget, cardP + step);
+    else if (cardP > cardTarget) cardP = Math.max(cardTarget, cardP - step);
     var g = game();
     var card = g && g.querySelector('.ds-card:not(.gone)');
-    if (!card) return;
-    var hud = g.querySelector('.ds-hud');
-    var gameTop = g.getBoundingClientRect().top;
-    var hudBottom = hud ? hud.getBoundingClientRect().bottom - gameTop : 50;
-    // Where the card would be with no shift. Read the shift actually applied right now
-    // (it glides, so mid-way it isn't cardShift yet).
-    var applied = parseFloat((getComputedStyle(card).translate || '').split(' ')[1]) || 0;
-    var natural = card.getBoundingClientRect().top - gameTop - applied;
-    var shift = Math.round(Math.max(44, hudBottom) + 6 - natural);
-    if (shift !== cardShift) { cardShift = shift; html.style.setProperty('--kfi-card-shift', shift + 'px'); }
+    if (card) {
+      var hud = g.querySelector('.ds-hud');
+      var gameTop = g.getBoundingClientRect().top;
+      var hudBottom = hud ? hud.getBoundingClientRect().bottom - gameTop : 50;
+      var applied = parseFloat((getComputedStyle(card).translate || '').split(' ')[1]) || 0;
+      var natural = card.getBoundingClientRect().top - gameTop - applied;
+      var want = Math.max(44, hudBottom) + 6;
+      var eased = 1 - Math.pow(1 - cardP, 3);
+      setVar('--kfi-card-shift', (want - natural) * eased);
+    }
+    if (cardTarget > 0 || cardP > 0) { cardRaf = requestAnimationFrame(cardLoop); }
+    else { cardLast = 0; html.style.removeProperty('--kfi-card-shift'); }
   }
-  function stopCard() {
-    clearInterval(cardTimer); cardTimer = 0; cardShift = 0;
-    html.style.removeProperty('--kfi-card-shift');
+  function cardTo(target) {
+    cardTarget = target;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) cardP = target;
+    if (!cardRaf && (cardTarget > 0 || cardP > 0)) { cardLast = 0; cardRaf = requestAnimationFrame(cardLoop); }
   }
   function setVar(name, px) {
     var v = Math.round(px) + 'px';
@@ -201,10 +216,10 @@
     setVar('--kfi-h', height - cover);
     html.classList.add('kfi-typing');
     html.classList.toggle('kfi-kb', kbOpen);
-    if (kbOpen) { alignCard(); if (!cardTimer) cardTimer = setInterval(alignCard, 200); } else { stopCard(); }
+    cardTo(kbOpen ? 1 : 0);
   }
   function clearTyping() {
-    stopCard();
+    cardTo(0);
     unhideAll();
     if (!html.classList.contains('kfi-typing')) return;
     html.classList.remove('kfi-kb');
@@ -253,7 +268,9 @@
     try { localStorage.setItem('kfi-kb', String(Math.round(px))); } catch (e) { return; }
   }
   function predict() {
-    if (!coarse || !game() || typingInGame()) return;
+    // Krillion focuses the answer box by itself at each prompt, but on iPhone that opens
+    // no keyboard, so "focused" doesn't mean the keyboard is up. Only skip when it is.
+    if (!coarse || !game() || info.kb || Date.now() < predictUntil) return;
     predictUntil = Date.now() + 1200;
     info.predicted = true;
     applyTyping(0, html.clientHeight - kbGuess(), true);
