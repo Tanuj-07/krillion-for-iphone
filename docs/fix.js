@@ -1,8 +1,14 @@
-// Krillion for iPhone, bookmarklet version. build.js turns this into a javascript: link.
-// Write every statement with a semicolon: the build squashes all whitespace onto one line.
+// Krillion for iPhone: the fix. Served as docs/fix.js; the bookmark, Shortcut and
+// userscript all load it. build.js also squashes it into bookmarklet-full.txt, so
+// write every statement with a semicolon.
+//
+// Diagnostics: open krillion.io/#kfidebug, then run the fix. A panel of live
+// numbers appears at the top; a screenshot of it shows what the phone is doing.
 (function () {
-  if (location.hostname.indexOf('krillion') === -1) { alert('Open krillion.io first, then tap this bookmark.'); return; }
+  var VERSION = '2';
+  if (location.hostname.indexOf('krillion') === -1) { alert('Open krillion.io first, then tap this again.'); return; }
   if (window.__kfi) { window.__kfi.update(); window.__kfi.toast('Fix already on'); return; }
+
   var css = `
   @media (max-width: 700px) {
     .ds-subline, .ds-surface-note, .ds-howto summary, .ds-howto ul, .ds-intro-meta, .ds-intro-meta a,
@@ -16,12 +22,18 @@
     .ds-amb .dash { color: rgba(212,224,242,.6) !important; }
     .ds-input::placeholder { color: #a9bbd8 !important; opacity: 1 !important; }
   }
+
+  /* Not typing: keep the bottom of the game clear of the ad and Safari's toolbar */
+  html.kfi-lift:not(.kfi-typing) .ds-root { bottom: var(--kfi-bottom) !important; }
+
+  /* Typing: pinned to the visible area above the keyboard (and above anything covering it) */
   html.kfi-typing .ds-root {
     top: var(--kfi-top, 0px) !important; bottom: auto !important;
     height: var(--kfi-h, 100%) !important; translate: none !important;
   }
   html.kfi-typing .ds-root .ds-dock { bottom: 0 !important; }
-  html.kfi-kb .ds-root { z-index: 2147483000 !important; }
+
+  /* Keyboard up: compact layout */
   html.kfi-kb .ds-hud { padding-top: 4px !important; }
   html.kfi-kb .ds-hud .label { font-size: 9px !important; }
   html.kfi-kb .ds-depth-num, html.kfi-kb .ds-score-num { font-size: 20px !important; }
@@ -35,11 +47,17 @@
   html.kfi-kb [class*="SiteMenu-module"][class*="trigger"] { visibility: hidden !important; }
   html.kfi-kb .ds-root .ds-dock { padding-top: 6px !important; padding-bottom: 8px !important; }
   html.kfi-kb .ds-reject { bottom: 76px !important; }
+
   #kfi-toast {
     position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 2147483647;
     background: #4de3ff; color: #050a14; font: 600 14px/1.2 system-ui, sans-serif;
     padding: 8px 14px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
     transition: opacity .4s; pointer-events: none;
+  }
+  #kfi-debug {
+    position: fixed; left: 4px; right: 4px; top: 4px; z-index: 2147483647; pointer-events: none;
+    background: rgba(0,0,0,.82); color: #7CFC9A; font: 11px/1.35 ui-monospace, Menlo, monospace;
+    padding: 6px 8px; border-radius: 6px; white-space: pre-wrap;
   }
   `;
   var st = document.createElement('style');
@@ -47,12 +65,14 @@
   st.textContent = css;
   document.head.appendChild(st);
 
-  var root = document.documentElement;
+  var html = document.documentElement;
   var vv = window.visualViewport;
   var closedHeight = 0;
   var cardShift = 0;
   var cardTimer = 0;
   var raf = 0;
+  var info = {};
+  var debug = /kfidebug/.test(location.hash);
 
   function toast(msg) {
     var t = document.getElementById('kfi-toast');
@@ -62,63 +82,156 @@
     clearTimeout(t._h);
     t._h = setTimeout(function () { t.style.opacity = '0'; }, 1800);
   }
+  function game() { return document.querySelector('.ds-root'); }
   function typingInGame() {
     var a = document.activeElement;
     return !!(a && a.matches && a.matches('.ds-root .ds-input'));
   }
+
+  // Is the point covered by something that isn't the game (an ad, a banner)?
+  function covered(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || el === html || el === document.body) return false;
+    if (el.closest('.ds-root') || el.closest('#kfi-toast') || el.closest('#kfi-debug')) return false;
+    return true;
+  }
+  // How many pixels up from bottomY are covered by non-game things (checked across the width)
+  function coverAbove(bottomY) {
+    var w = html.clientWidth;
+    var worst = 0;
+    [0.06, 0.25, 0.5, 0.75, 0.94].forEach(function (fx) {
+      for (var d = 2; d <= 180; d += 4) {
+        if (covered(w * fx, bottomY - d)) worst = Math.max(worst, d + 2);
+      }
+    });
+    return worst;
+  }
+  // The game's own bottom inset (the site reserves space for its ad with --kr-ad-bottom)
+  function siteBottom() {
+    var g = game();
+    if (!g || !g.parentElement || !g.parentElement.matches('.kr-ad-layout')) return 0;
+    return parseFloat(getComputedStyle(html).getPropertyValue('--kr-ad-bottom')) || 0;
+  }
+
   function alignCard() {
-    var game = document.querySelector('.ds-root');
-    var card = game && game.querySelector('.ds-card:not(.gone)');
+    var g = game();
+    var card = g && g.querySelector('.ds-card:not(.gone)');
     if (!card) return;
-    var hud = game.querySelector('.ds-hud');
-    var gameTop = game.getBoundingClientRect().top;
+    var hud = g.querySelector('.ds-hud');
+    var gameTop = g.getBoundingClientRect().top;
     var hudBottom = hud ? hud.getBoundingClientRect().bottom - gameTop : 50;
     var natural = card.getBoundingClientRect().top - gameTop - cardShift;
     var shift = Math.round(Math.max(44, hudBottom) + 6 - natural);
-    if (shift !== cardShift) { cardShift = shift; root.style.setProperty('--kfi-card-shift', shift + 'px'); }
+    if (shift !== cardShift) { cardShift = shift; html.style.setProperty('--kfi-card-shift', shift + 'px'); }
   }
   function stopCard() {
     clearInterval(cardTimer); cardTimer = 0; cardShift = 0;
-    root.style.removeProperty('--kfi-card-shift');
+    html.style.removeProperty('--kfi-card-shift');
   }
-  function apply(top, height, kbOpen) {
-    root.style.setProperty('--kfi-top', Math.max(0, top) + 'px');
-    root.style.setProperty('--kfi-h', height + 'px');
-    root.classList.add('kfi-typing');
-    root.classList.toggle('kfi-kb', kbOpen);
+  function setVar(name, px) {
+    var v = Math.round(px) + 'px';
+    if (html.style.getPropertyValue(name) !== v) html.style.setProperty(name, v);
+  }
+
+  // Typing: game = visible area (top/height), minus anything covering its bottom
+  function applyTyping(top, height, kbOpen) {
+    var cover = coverAbove(top + height);
+    info.cover = cover;
+    setVar('--kfi-top', Math.max(0, top));
+    setVar('--kfi-h', height - cover);
+    html.classList.add('kfi-typing');
+    html.classList.toggle('kfi-kb', kbOpen);
     if (kbOpen) { alignCard(); if (!cardTimer) cardTimer = setInterval(alignCard, 200); } else { stopCard(); }
   }
-  function clear() {
+  function clearTyping() {
     stopCard();
-    root.classList.remove('kfi-typing', 'kfi-kb');
-    root.style.removeProperty('--kfi-top');
-    root.style.removeProperty('--kfi-h');
+    html.classList.remove('kfi-typing', 'kfi-kb');
+    html.style.removeProperty('--kfi-top');
+    html.style.removeProperty('--kfi-h');
   }
+
+  // Not typing: raise the game's bottom above Safari's toolbar and any ad covering it
+  function applyLift(layoutH) {
+    var base = siteBottom();
+    var baseBottom = layoutH - base;
+    var visibleBottom = vv ? vv.offsetTop + vv.height : layoutH;
+    var hidden = Math.max(0, baseBottom - visibleBottom);
+    var cover = coverAbove(Math.min(baseBottom, visibleBottom));
+    var lift = hidden + cover;
+    info.base = base; info.hidden = hidden; info.cover = cover; info.lift = lift;
+    if (lift > 2) { setVar('--kfi-bottom', base + lift); html.classList.add('kfi-lift'); }
+    else { html.classList.remove('kfi-lift'); html.style.removeProperty('--kfi-bottom'); }
+  }
+
+  // Testing on a computer: pretend a keyboard this tall is up
+  var fakeKb = 0;
+
   function update() {
-    if (!vv) return;
-    var layoutH = document.documentElement.clientHeight;
-    if (!typingInGame()) { closedHeight = Math.max(layoutH, vv.height); clear(); return; }
-    if (Math.abs(vv.scale - 1) > 0.05) return;
-    var kbOpen = Math.max(closedHeight, layoutH) - vv.height > 120;
-    apply(vv.offsetTop, vv.height, kbOpen);
+    var layoutH = html.clientHeight;
+    info.typing = typingInGame() || fakeKb > 0;
+    if (!vv || !info.typing) {
+      if (vv) closedHeight = Math.max(layoutH, vv.height);
+      clearTyping();
+      if (game()) applyLift(layoutH);
+      showDebug();
+      return;
+    }
+    if (fakeKb) {
+      info.kb = true;
+      applyTyping(0, layoutH - fakeKb, true);
+    } else {
+      if (Math.abs(vv.scale - 1) > 0.05) { showDebug(); return; }
+      info.kb = Math.max(closedHeight, layoutH) - vv.height > 120;
+      applyTyping(vv.offsetTop, vv.height, info.kb);
+    }
+    showDebug();
   }
+
+  function rect(sel) {
+    var e = document.querySelector(sel);
+    if (!e) return '-';
+    var r = e.getBoundingClientRect();
+    return Math.round(r.top) + '..' + Math.round(r.bottom);
+  }
+  function showDebug() {
+    if (!debug) return;
+    var d = document.getElementById('kfi-debug');
+    if (!d) { d = document.createElement('div'); d.id = 'kfi-debug'; document.body.appendChild(d); }
+    var g = game();
+    var ios = (navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/) || [])[1] || '?';
+    var adEl = document.getElementById('fixed_container_bottom');
+    d.textContent =
+      'fix v' + VERSION + '  iOS ' + ios.replace(/_/g, '.') + '  ' + (/CriOS/.test(navigator.userAgent) ? 'Chrome' : 'Safari?') + '\n' +
+      'inner ' + innerWidth + 'x' + innerHeight + '  client ' + html.clientWidth + 'x' + html.clientHeight + '  scrollY ' + Math.round(scrollY) + '\n' +
+      'vv h ' + (vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) + ' scale ' + vv.scale.toFixed(2) : 'none') + '  closedH ' + closedHeight + '\n' +
+      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  phase ' + (g ? g.dataset.phase : '-') + '\n' +
+      'siteAd ' + info.base + '  hidden ' + info.hidden + '  cover ' + info.cover + '  lift ' + info.lift + '\n' +
+      'game ' + rect('.ds-root') + '  dock ' + rect('.ds-dock') + '  input ' + rect('.ds-input') + '\n' +
+      'card ' + rect('.ds-card') + '  adBox ' + rect('#fixed_container_bottom') + ' z ' + (adEl ? getComputedStyle(adEl).zIndex : '-');
+  }
+
   function schedule() {
     if (raf) return;
     raf = requestAnimationFrame(function () { raf = 0; update(); });
   }
   if (vv) { vv.addEventListener('resize', schedule); vv.addEventListener('scroll', schedule); }
   window.addEventListener('resize', schedule);
+  window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('orientationchange', function () { closedHeight = 0; schedule(); });
   document.addEventListener('focusin', function () {
     schedule();
-    [100, 250, 450, 700].forEach(function (ms) { setTimeout(update, ms); });
+    [100, 250, 450, 700, 1000].forEach(function (ms) { setTimeout(update, ms); });
   }, true);
   document.addEventListener('focusout', function () { setTimeout(update, 0); }, true);
+  // Ads load and resize late; re-check twice a second
+  setInterval(update, 500);
 
   window.__kfi = {
+    version: VERSION,
     update: update,
     toast: toast,
-    fakeKeyboard: function (px) { if (!px) { clear(); return; } apply(0, document.documentElement.clientHeight - px, true); }
+    debug: function (on) { debug = on !== false; if (!debug) { var d = document.getElementById('kfi-debug'); if (d) d.remove(); } update(); },
+    fakeKeyboard: function (px) { fakeKb = px || 0; update(); }
   };
   update();
   toast('iPhone fix on');
