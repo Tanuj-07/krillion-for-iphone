@@ -5,7 +5,7 @@
 // Diagnostics: open krillion.io/#kfidebug, then run the fix. A panel of live
 // numbers appears at the top; a screenshot of it shows what the phone is doing.
 (function () {
-  var VERSION = '5';
+  var VERSION = '6';
   if (location.hostname.indexOf('krillion') === -1) { alert('Open krillion.io first, then tap this again.'); return; }
   if (window.__kfi) { window.__kfi.update(); window.__kfi.toast('Fix already on'); return; }
 
@@ -252,44 +252,15 @@
   // Testing on a computer: pretend a keyboard this tall is up
   var fakeKb = 0;
 
-  // Smooth start: iPhone only reports the keyboard once it has finished rising, and in
-  // the meantime Safari slides the page up so the answer box clears it. So as soon as a
-  // finger touches the answer box, switch to the keyboard layout using the keyboard height
-  // seen last time. The answer box is then already above the keyboard and Safari has no
-  // reason to slide anything; the real height corrects it with a short glide.
-  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-  var predictUntil = 0;
-  function kbGuess() {
-    var v = 0;
-    try { v = +localStorage.getItem('kfi-kb') || 0; } catch (e) { v = 0; }
-    return v > 120 ? v : Math.round(html.clientHeight * 0.45);
-  }
-  function rememberKb(px) {
-    try { localStorage.setItem('kfi-kb', String(Math.round(px))); } catch (e) { return; }
-  }
-  function predict() {
-    // Krillion focuses the answer box by itself at each prompt, but on iPhone that opens
-    // no keyboard, so "focused" doesn't mean the keyboard is up. Only skip when it is.
-    if (!coarse || !game() || info.kb || Date.now() < predictUntil) return;
-    predictUntil = Date.now() + 1200;
-    info.predicted = true;
-    applyTyping(0, html.clientHeight - kbGuess(), true);
-    showDebug();
-  }
-  document.addEventListener('touchstart', function (e) {
-    var t = e.target;
-    if (t && t.closest && t.closest('.ds-root .ds-input')) predict();
-  }, { capture: true, passive: true });
+  // Never move anything while a finger is on the screen: a tap counts where the finger
+  // lifts, so moving the answer box under it makes the tap miss and no keyboard opens.
+  // Layout changes only follow the keyboard (visualViewport) and focus.
 
   function update() {
     var layoutH = html.clientHeight;
-    var predicting = Date.now() < predictUntil;
     info.typing = typingInGame() || fakeKb > 0;
     if (!vv || !info.typing) {
-      // Finger is down on the answer box and focus is about to arrive: keep the layout
-      if (predicting) { showDebug(); return; }
       if (vv) closedHeight = Math.max(layoutH, vv.height);
-      info.predicted = false;
       clearTyping();
       if (game()) applyLift(layoutH);
       showDebug();
@@ -300,19 +271,8 @@
       applyTyping(0, layoutH - fakeKb, true);
     } else {
       if (Math.abs(vv.scale - 1) > 0.05) { showDebug(); return; }
-      var base = Math.max(closedHeight, layoutH);
-      info.kb = base - vv.height > 120;
-      if (info.kb) {
-        predictUntil = 0;
-        info.predicted = false;
-        rememberKb(layoutH - vv.height);
-        applyTyping(vv.offsetTop, vv.height, true);
-      } else if (!predicting) {
-        // No keyboard after all (or a hardware keyboard): back to normal
-        info.predicted = false;
-        applyTyping(vv.offsetTop, vv.height, false);
-      }
-      // else: keyboard still rising, keep the predicted layout
+      info.kb = Math.max(closedHeight, layoutH) - vv.height > 120;
+      applyTyping(vv.offsetTop, vv.height, info.kb);
     }
     showDebug();
   }
@@ -339,7 +299,7 @@
       'fix v' + VERSION + '  iOS ' + ios.replace(/_/g, '.') + '  ' + (/CriOS/.test(navigator.userAgent) ? 'Chrome' : 'Safari?') + '\n' +
       'inner ' + innerWidth + 'x' + innerHeight + '  client ' + html.clientWidth + 'x' + html.clientHeight + '  scrollY ' + Math.round(scrollY) + '\n' +
       'vv h ' + (vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) + ' scale ' + vv.scale.toFixed(2) : 'none') + '  closedH ' + closedHeight + '\n' +
-      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  pred ' + !!info.predicted + '/' + kbGuess() + '  phase ' + (g ? g.dataset.phase : '-') +
+      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  phase ' + (g ? g.dataset.phase : '-') +
       '  adsHidden ' + html.classList.contains('kfi-noad') + '/' + document.querySelectorAll('[data-kfi-hidden]').length + '\n' +
       'siteAd ' + info.base + '  hidden ' + info.hidden + '  cover ' + info.cover + '  lift ' + info.lift + '\n' +
       'game ' + rect('.ds-root') + '  dock ' + rect('.ds-dock') + '  input ' + rect('.ds-input') + '\n' +
