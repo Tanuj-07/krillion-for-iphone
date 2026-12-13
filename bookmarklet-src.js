@@ -197,8 +197,11 @@
     if (!debug) return;
     var d = document.getElementById('kfi-debug');
     if (!d) { d = document.createElement('div'); d.id = 'kfi-debug'; document.body.appendChild(d); }
-    // Sit in the empty middle of what's visible, between the question and the answer box
-    if (vv) d.style.top = Math.round(vv.offsetTop + vv.height * 0.36) + 'px';
+    // Sit in the empty space between the question and the answer box
+    var y = vv ? vv.offsetTop + vv.height * 0.36 : 280;
+    var cardNow = document.querySelector('.ds-card:not(.gone)');
+    if (info.typing && cardNow) y = cardNow.getBoundingClientRect().bottom + 4;
+    d.style.top = Math.round(y) + 'px';
     var g = game();
     var ios = (navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/) || [])[1] || '?';
     var adEl = document.getElementById('fixed_container_bottom');
