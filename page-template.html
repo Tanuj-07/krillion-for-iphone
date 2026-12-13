@@ -36,7 +36,10 @@ li b{font-weight:600}
 .done{margin-top:14px;padding:12px 14px;border-left:4px solid var(--acc);background:var(--bg);border-radius:6px}
 details{margin:18px 0}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.copy.link{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:14px}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.fine a{color:inherit}
+textarea{width:100%;height:96px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
 .fine{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:16px;margin-top:26px}
 [hidden]{display:none}
 </style>
@@ -54,8 +57,19 @@ textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px
   <button class="copy" id="copy" type="button">Copy the fix</button>
   <p class="status" id="status" role="status"></p>
 
+  <section class="band" id="shortcut" {{SHORTCUT_HIDDEN}}>
+    <h2>Easiest on Safari: the Shortcut</h2>
+    <a class="copy link" href="{{SHORTCUT_URL}}">Add the Shortcut</a>
+    <ol>
+      <li>Tap <b>Add the Shortcut</b>, then <b>Add Shortcut</b>. That's the whole setup.</li>
+      <li>Each time you play: on krillion.io tap <b>Share</b>, then <b>Fix Krillion</b>.</li>
+      <li>The first time, iPhone asks whether it may run on krillion.io: tap <b>Always Allow</b>.</li>
+    </ol>
+    <p class="note">If it says running scripts isn't allowed, turn on Settings › Apps › Shortcuts › Advanced › <b>Allow Running Scripts</b>.</p>
+  </section>
+
   <section class="band">
-    <h2>Save it as a bookmark (once)</h2>
+    <h2>Or save it as a bookmark (once)</h2>
     <div class="seg" role="group" aria-label="Your browser">
       <button type="button" id="b-safari" aria-pressed="true">Safari</button>
       <button type="button" id="b-chrome" aria-pressed="false">Chrome</button>
@@ -76,7 +90,7 @@ textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px
     <div class="done" id="use-chrome" hidden><b>Each time you play:</b> open krillion.io, tap the address bar, type <b>Fix Krillion</b> and tap the bookmark in the suggestions. A small blue “iPhone fix on” bubble shows it worked. It stays on while you play.</div>
   </section>
 
-  <details>
+  <details id="manual">
     <summary>Copy button not working? Copy it by hand</summary>
     <p>Tap in the box, choose <b>Select All</b>, then <b>Copy</b>.</p>
     <textarea id="code" readonly aria-label="The fix, as a bookmark address">{{LINK}}</textarea>
@@ -87,7 +101,7 @@ textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px
     <p>Install the free <a href="https://apps.apple.com/app/userscripts/id1463298887">Userscripts</a> app and turn it on in Settings › Apps › Safari › Extensions. Then open <a href="krillion-for-iphone.user.js">this script</a> in Safari, tap the <b>AA</b> button › <b>Userscripts</b>, and tap <b>Install</b>. After that the fix runs every time, with no bookmark tap.</p>
   </details>
 
-  <p class="fine">Unofficial fan fix, not made by or connected to Krillion. It only changes how the page is laid out on your phone. It doesn't read or change your answers, score or account, and it does nothing on any other site. If the page reloads, tap the bookmark again.</p>
+  <p class="fine">Unofficial fan fix, not made by or connected to Krillion. It only changes how the page is laid out on your phone. It doesn't read or change your answers, score or account, and it does nothing on any other site. If the page reloads, tap it again. The bookmark and Shortcut fetch the latest fix from this site each time, so they update themselves if Krillion changes. The code is open on <a href="https://github.com/Tanuj-07/krillion-for-iphone">GitHub</a>.</p>
 </main>
 <script>
 {
@@ -100,7 +114,7 @@ textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px
       await navigator.clipboard.writeText(code.value);
       status.textContent = 'Copied. Now follow the steps below.';
     } catch (e) {
-      document.querySelector('details').open = true;
+      document.getElementById('manual').open = true;
       code.focus();
       code.select();
       status.textContent = 'Your browser blocked the button. Copy it from the box below instead.';

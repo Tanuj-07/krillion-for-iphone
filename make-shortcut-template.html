@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Make the Fix Krillion Shortcut</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#0d1b2a,#eef3f8);--soft:light-dark(#5a6b7c,#9fb0c2);--band:light-dark(#f1f5f9,#16212d);--line:light-dark(#d9e1ea,#2a3a4b);--acc:#ff5a4e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+h1{font:700 clamp(28px,7vw,40px)/1.05 Rubik,system-ui,sans-serif;margin:0 0 10px}
+p{margin:0 0 12px}
+.band{background:var(--band);border-radius:16px;padding:16px;margin:16px 0}
+textarea{width:100%;height:120px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+button{display:block;width:100%;min-height:54px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:700 19px Rubik,system-ui,sans-serif;margin:10px 0 4px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#status{min-height:22px;font-weight:600;color:var(--acc)}
+ol{padding-left:22px;margin:0}
+li{margin:0 0 12px;padding-left:4px}
+.soft{color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Make the Fix Krillion Shortcut</h1>
+  <p>Do this once on your iPhone. Then share the Shortcut's link, and everyone else just taps <b>Add Shortcut</b>.</p>
+
+  <div class="band">
+    <p><b>The Shortcut's code</b></p>
+    <textarea id="code" readonly aria-label="Shortcut code">{{SHORTCUT_CODE}}</textarea>
+    <button id="copy" type="button">Copy the code</button>
+    <p id="status" role="status"></p>
+  </div>
+
+  <ol>
+    <li>Tap <b>Copy the code</b> above.</li>
+    <li>Open the <b>Shortcuts</b> app and tap <b>+</b> (top right).</li>
+    <li>Tap <b>Search Actions</b>, type <b>Run JavaScript</b>, and tap <b>Run JavaScript on Web Page</b>.</li>
+    <li>Tap inside the code box of that action, <b>Select All</b>, delete it, and <b>Paste</b>.</li>
+    <li>The action now says “Run JavaScript on <i>Web Page</i>”. Tap <b>Web Page</b> and choose <b>Shortcut Input</b>.</li>
+    <li>Tap the name at the top, choose <b>Rename</b>, and call it <b>Fix Krillion</b>.</li>
+    <li>Tap the <b>ⓘ</b> button at the bottom and turn on <b>Show in Share Sheet</b>. Tap <b>Done</b> twice.</li>
+    <li><b>Test it:</b> open krillion.io in Safari, tap <b>Share</b>, then <b>Fix Krillion</b>. Tap <b>Always Allow</b> when asked. A blue “iPhone fix on” bubble means it worked.</li>
+    <li><b>Share it:</b> in Shortcuts, long-press <b>Fix Krillion</b>, tap <b>Share</b>, then <b>Copy iCloud Link</b>. Send that link to Claude to add the button to the main page.</li>
+  </ol>
+  <p class="soft">If it says running scripts isn't allowed: Settings › Apps › Shortcuts › Advanced › turn on Allow Running Scripts.</p>
+  <p class="soft">The Shortcut loads the latest fix from tanuj-07.github.io each time, so it updates itself.</p>
+</main>
+<script>
+{
+  const code = document.getElementById('code');
+  const status = document.getElementById('status');
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.value);
+      status.textContent = 'Copied.';
+    } catch (e) {
+      code.focus();
+      code.select();
+      status.textContent = 'Copy blocked: Select All in the box and copy instead.';
+    }
+  });
+  code.addEventListener('focus', () => code.select());
+}
+</script>
+</body>
+</html>
