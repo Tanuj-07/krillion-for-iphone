@@ -55,8 +55,8 @@
     transition: opacity .4s; pointer-events: none;
   }
   #kfi-debug {
-    position: fixed; left: 4px; right: 4px; top: 4px; z-index: 2147483647; pointer-events: none;
-    background: rgba(0,0,0,.82); color: #7CFC9A; font: 11px/1.35 ui-monospace, Menlo, monospace;
+    position: fixed; left: 4px; right: 4px; top: 40%; z-index: 2147483647; pointer-events: none;
+    background: rgba(0,0,0,.72); color: #7CFC9A; font: 10px/1.3 ui-monospace, Menlo, monospace;
     padding: 6px 8px; border-radius: 6px; white-space: pre-wrap;
   }
   `;
@@ -197,6 +197,8 @@
     if (!debug) return;
     var d = document.getElementById('kfi-debug');
     if (!d) { d = document.createElement('div'); d.id = 'kfi-debug'; document.body.appendChild(d); }
+    // Sit in the empty middle of what's visible, between the question and the answer box
+    if (vv) d.style.top = Math.round(vv.offsetTop + vv.height * 0.36) + 'px';
     var g = game();
     var ios = (navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/) || [])[1] || '?';
     var adEl = document.getElementById('fixed_container_bottom');
