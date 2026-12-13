@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krillion for iPhone</title>
+<meta name="claude:search" content="An unofficial one-tap fix for playing the Krillion word game on iPhone. Visitors copy a bookmarklet, save it as a bookmark in Safari or Chrome, and tap it on krillion.io so the question, timer and answer box stay visible above the keyboard. White page with before and after phone screenshots, a large copy button and short numbered steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#0d1b2a,#eef3f8);--soft:light-dark(#5a6b7c,#9fb0c2);--band:light-dark(#f1f5f9,#16212d);--line:light-dark(#d9e1ea,#2a3a4b);--acc:#ff5a4e;--acc-ink:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:28px 18px 40px}
+h1{font:700 clamp(32px,8vw,48px)/1.05 Rubik,system-ui,sans-serif;margin:0 0 12px}
+h2{font:700 24px/1.15 Rubik,system-ui,sans-serif;margin:0 0 12px}
+p{margin:0 0 12px}
+.lead{font-size:17px;max-width:60ch}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:22px 0}
+figure{margin:0;text-align:center}
+figure img{width:100%;max-width:240px;border-radius:22px;border:6px solid #0d1b2a;display:block;margin:0 auto;background:#0d1b2a}
+figcaption{margin-top:8px;font-weight:600}
+figcaption span{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.copy{display:block;width:100%;min-height:60px;border:0;border-radius:14px;background:var(--acc);color:var(--acc-ink);font:700 21px Rubik,system-ui,sans-serif;cursor:pointer;margin:6px 0 8px}
+.copy:focus-visible,.seg button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.copy:active{transform:translateY(1px)}
+.status{min-height:24px;font-weight:600;color:var(--acc);margin:0 0 18px}
+.band{background:var(--band);border-radius:18px;padding:20px 18px;margin:18px 0}
+.seg{display:flex;gap:8px;margin:0 0 14px}
+.seg button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+ol{margin:0;padding-left:22px}
+li{margin:0 0 10px;padding-left:4px}
+li b{font-weight:600}
+.done{margin-top:14px;padding:12px 14px;border-left:4px solid var(--acc);background:var(--bg);border-radius:6px}
+details{margin:18px 0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.fine{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:16px;margin-top:26px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Krillion, fixed for iPhone</h1>
+  <p class="lead">On iPhone, the question slides off the top of the screen as soon as the keyboard opens. This free one-tap bookmark keeps the question, your score, the timer and the answer box all in view. Nothing to install.</p>
+
+  <div class="shots">
+    <figure><img src="before.jpg" alt="Krillion on iPhone without the fix: with the keyboard up, only the last word of the question is visible"><figcaption>Without the fix<span>question pushed off screen</span></figcaption></figure>
+    <figure><img src="after.jpg" alt="Krillion on iPhone with the fix: the full question, score, timer and answer box sit above the keyboard"><figcaption>With the fix<span>everything above the keyboard</span></figcaption></figure>
+  </div>
+
+  <button class="copy" id="copy" type="button">Copy the fix</button>
+  <p class="status" id="status" role="status"></p>
+
+  <section class="band">
+    <h2>Save it as a bookmark (once)</h2>
+    <div class="seg" role="group" aria-label="Your browser">
+      <button type="button" id="b-safari" aria-pressed="true">Safari</button>
+      <button type="button" id="b-chrome" aria-pressed="false">Chrome</button>
+    </div>
+    <ol id="s-safari">
+      <li>Tap <b>Copy the fix</b> above.</li>
+      <li>Tap the <b>Share</b> button, then <b>Add Bookmark</b>, then <b>Save</b>. This bookmarks this page for now.</li>
+      <li>Open <b>Bookmarks</b> (the book icon), tap <b>Edit</b>, then tap the bookmark you just made.</li>
+      <li>Rename it <b>Fix Krillion</b>. Clear the address underneath and <b>paste</b>. Tap <b>Done</b>.</li>
+    </ol>
+    <ol id="s-chrome" hidden>
+      <li>Tap <b>Copy the fix</b> above.</li>
+      <li>Tap <b>⋯</b> (bottom right), then <b>Add to Bookmarks</b>.</li>
+      <li>Tap <b>⋯</b> again, then <b>Bookmarks</b>. Long-press the new bookmark and tap <b>Edit Bookmark</b>.</li>
+      <li>Rename it <b>Fix Krillion</b>, clear the URL and <b>paste</b>. Tap <b>Done</b>.</li>
+    </ol>
+    <div class="done" id="use-safari"><b>Each time you play:</b> open krillion.io, tap the book icon and choose <b>Fix Krillion</b>. A small blue “iPhone fix on” bubble shows it worked. It stays on while you play.</div>
+    <div class="done" id="use-chrome" hidden><b>Each time you play:</b> open krillion.io, tap the address bar, type <b>Fix Krillion</b> and tap the bookmark in the suggestions. A small blue “iPhone fix on” bubble shows it worked. It stays on while you play.</div>
+  </section>
+
+  <details>
+    <summary>Copy button not working? Copy it by hand</summary>
+    <p>Tap in the box, choose <b>Select All</b>, then <b>Copy</b>.</p>
+    <textarea id="code" readonly aria-label="The fix, as a bookmark address">{{LINK}}</textarea>
+  </details>
+
+  <details>
+    <summary>Want it to switch on by itself in Safari?</summary>
+    <p>Install the free <a href="https://apps.apple.com/app/userscripts/id1463298887">Userscripts</a> app and turn it on in Settings › Apps › Safari › Extensions. Then open <a href="krillion-for-iphone.user.js">this script</a> in Safari, tap the <b>AA</b> button › <b>Userscripts</b>, and tap <b>Install</b>. After that the fix runs every time, with no bookmark tap.</p>
+  </details>
+
+  <p class="fine">Unofficial fan fix, not made by or connected to Krillion. It only changes how the page is laid out on your phone. It doesn't read or change your answers, score or account, and it does nothing on any other site. If the page reloads, tap the bookmark again.</p>
+</main>
+<script>
+{
+  const code = document.getElementById('code');
+  const status = document.getElementById('status');
+  const copyBtn = document.getElementById('copy');
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.value);
+      status.textContent = 'Copied. Now follow the steps below.';
+    } catch (e) {
+      document.querySelector('details').open = true;
+      code.focus();
+      code.select();
+      status.textContent = 'Your browser blocked the button. Copy it from the box below instead.';
+    }
+  });
+
+  code.addEventListener('focus', () => code.select());
+
+  const pick = (which) => {
+    const safari = which === 'safari';
+    document.getElementById('b-safari').setAttribute('aria-pressed', String(safari));
+    document.getElementById('b-chrome').setAttribute('aria-pressed', String(!safari));
+    document.getElementById('s-safari').hidden = !safari;
+    document.getElementById('use-safari').hidden = !safari;
+    document.getElementById('s-chrome').hidden = safari;
+    document.getElementById('use-chrome').hidden = safari;
+  };
+  document.getElementById('b-safari').addEventListener('click', () => pick('safari'));
+  document.getElementById('b-chrome').addEventListener('click', () => pick('chrome'));
+  if (/CriOS/.test(navigator.userAgent)) pick('chrome');
+}
+</script>
+</body>
+</html>

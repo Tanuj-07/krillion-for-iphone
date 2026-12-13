@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krillion for iPhone</title>
+<meta name="claude:search" content="An unofficial one-tap fix for playing the Krillion word game on iPhone. Visitors copy a bookmarklet, save it as a bookmark in Safari or Chrome, and tap it on krillion.io so the question, timer and answer box stay visible above the keyboard. White page with before and after phone screenshots, a large copy button and short numbered steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#0d1b2a,#eef3f8);--soft:light-dark(#5a6b7c,#9fb0c2);--band:light-dark(#f1f5f9,#16212d);--line:light-dark(#d9e1ea,#2a3a4b);--acc:#ff5a4e;--acc-ink:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:28px 18px 40px}
+h1{font:700 clamp(32px,8vw,48px)/1.05 Rubik,system-ui,sans-serif;margin:0 0 12px}
+h2{font:700 24px/1.15 Rubik,system-ui,sans-serif;margin:0 0 12px}
+p{margin:0 0 12px}
+.lead{font-size:17px;max-width:60ch}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:22px 0}
+figure{margin:0;text-align:center}
+figure img{width:100%;max-width:240px;border-radius:22px;border:6px solid #0d1b2a;display:block;margin:0 auto;background:#0d1b2a}
+figcaption{margin-top:8px;font-weight:600}
+figcaption span{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.copy{display:block;width:100%;min-height:60px;border:0;border-radius:14px;background:var(--acc);color:var(--acc-ink);font:700 21px Rubik,system-ui,sans-serif;cursor:pointer;margin:6px 0 8px}
+.copy:focus-visible,.seg button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.copy:active{transform:translateY(1px)}
+.status{min-height:24px;font-weight:600;color:var(--acc);margin:0 0 18px}
+.band{background:var(--band);border-radius:18px;padding:20px 18px;margin:18px 0}
+.seg{display:flex;gap:8px;margin:0 0 14px}
+.seg button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+ol{margin:0;padding-left:22px}
+li{margin:0 0 10px;padding-left:4px}
+li b{font-weight:600}
+.done{margin-top:14px;padding:12px 14px;border-left:4px solid var(--acc);background:var(--bg);border-radius:6px}
+details{margin:18px 0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.fine{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:16px;margin-top:26px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Krillion, fixed for iPhone</h1>
+  <p class="lead">On iPhone, the question slides off the top of the screen as soon as the keyboard opens. This free one-tap bookmark keeps the question, your score, the timer and the answer box all in view. Nothing to install.</p>
+
+  <div class="shots">
+    <figure><img src="before.jpg" alt="Krillion on iPhone without the fix: with the keyboard up, only the last word of the question is visible"><figcaption>Without the fix<span>question pushed off screen</span></figcaption></figure>
+    <figure><img src="after.jpg" alt="Krillion on iPhone with the fix: the full question, score, timer and answer box sit above the keyboard"><figcaption>With the fix<span>everything above the keyboard</span></figcaption></figure>
+  </div>
+
+  <button class="copy" id="copy" type="button">Copy the fix</button>
+  <p class="status" id="status" role="status"></p>
+
+  <section class="band">
+    <h2>Save it as a bookmark (once)</h2>
+    <div class="seg" role="group" aria-label="Your browser">
+      <button type="button" id="b-safari" aria-pressed="true">Safari</button>
+      <button type="button" id="b-chrome" aria-pressed="false">Chrome</button>
+    </div>
+    <ol id="s-safari">
+      <li>Tap <b>Copy the fix</b> above.</li>
+      <li>Tap the <b>Share</b> button, then <b>Add Bookmark</b>, then <b>Save</b>. This bookmarks this page for now.</li>
+      <li>Open <b>Bookmarks</b> (the book icon), tap <b>Edit</b>, then tap the bookmark you just made.</li>
+      <li>Rename it <b>Fix Krillion</b>. Clear the address underneath and <b>paste</b>. Tap <b>Done</b>.</li>
+    </ol>
+    <ol id="s-chrome" hidden>
+      <li>Tap <b>Copy the fix</b> above.</li>
+      <li>Tap <b>⋯</b> (bottom right), then <b>Add to Bookmarks</b>.</li>
+      <li>Tap <b>⋯</b> again, then <b>Bookmarks</b>. Long-press the new bookmark and tap <b>Edit Bookmark</b>.</li>
+      <li>Rename it <b>Fix Krillion</b>, clear the URL and <b>paste</b>. Tap <b>Done</b>.</li>
+    </ol>
+    <div class="done" id="use-safari"><b>Each time you play:</b> open krillion.io, tap the book icon and choose <b>Fix Krillion</b>. A small blue “iPhone fix on” bubble shows it worked. It stays on while you play.</div>
+    <div class="done" id="use-chrome" hidden><b>Each time you play:</b> open krillion.io, tap the address bar, type <b>Fix Krillion</b> and tap the bookmark in the suggestions. A small blue “iPhone fix on” bubble shows it worked. It stays on while you play.</div>
+  </section>
+
+  <details>
+    <summary>Copy button not working? Copy it by hand</summary>
+    <p>Tap in the box, choose <b>Select All</b>, then <b>Copy</b>.</p>
+    <textarea id="code" readonly aria-label="The fix, as a bookmark address">javascript:(function%20()%20%7B%20if%20(location.hostname.indexOf('krillion')%20%3D%3D%3D%20-1)%20%7B%20alert('Open%20krillion.io%20first%2C%20then%20tap%20this%20bookmark.')%3B%20return%3B%20%7D%20if%20(window.__kfi)%20%7B%20window.__kfi.update()%3B%20window.__kfi.toast('Fix%20already%20on')%3B%20return%3B%20%7D%20var%20css%20%3D%20%60%20%40media%20(max-width%3A%20700px)%20%7B%20.ds-subline%2C%20.ds-surface-note%2C%20.ds-howto%20summary%2C%20.ds-howto%20ul%2C%20.ds-intro-meta%2C%20.ds-intro-meta%20a%2C%20.ds-card%20.hint%2C%20.ds-prompt-count%2C%20.ds-amb%2C%20.ds-landed%20.tsub%20%7B%20color%3A%20%23d4e0f2%20!important%3B%20text-shadow%3A%20%23050a14%201px%200%200%2C%20%23050a14%20-1px%200%200%2C%20%23050a14%200%201px%200%2C%20%23050a14%200%20-1px%200%2C%20rgba(5%2C10%2C20%2C.8)%200%200%206px%20!important%3B%20%7D%20.ds-tagline%20%7B%20text-shadow%3A%20%23050a14%201px%200%200%2C%20%23050a14%20-1px%200%200%2C%20%23050a14%200%201px%200%2C%20%23050a14%200%20-1px%200%2C%20rgba(77%2C227%2C255%2C.5)%200%200%2012px%20!important%3B%20%7D%20.ds-amb%20.dash%20%7B%20color%3A%20rgba(212%2C224%2C242%2C.6)%20!important%3B%20%7D%20.ds-input%3A%3Aplaceholder%20%7B%20color%3A%20%23a9bbd8%20!important%3B%20opacity%3A%201%20!important%3B%20%7D%20%7D%20html.kfi-typing%20.ds-root%20%7B%20top%3A%20var(--kfi-top%2C%200px)%20!important%3B%20bottom%3A%20auto%20!important%3B%20height%3A%20var(--kfi-h%2C%20100%25)%20!important%3B%20translate%3A%20none%20!important%3B%20%7D%20html.kfi-typing%20.ds-root%20.ds-dock%20%7B%20bottom%3A%200%20!important%3B%20%7D%20html.kfi-kb%20.ds-root%20%7B%20z-index%3A%202147483000%20!important%3B%20%7D%20html.kfi-kb%20.ds-hud%20%7B%20padding-top%3A%204px%20!important%3B%20%7D%20html.kfi-kb%20.ds-hud%20.label%20%7B%20font-size%3A%209px%20!important%3B%20%7D%20html.kfi-kb%20.ds-depth-num%2C%20html.kfi-kb%20.ds-score-num%20%7B%20font-size%3A%2020px%20!important%3B%20%7D%20html.kfi-kb%20.ds-card%20%7B%20translate%3A%200%20var(--kfi-card-shift%2C%200px)%20!important%3B%20padding%3A%208px%2012px%20!important%3B%20animation%3A%20none%20!important%3B%20%7D%20html.kfi-kb%20.ds-card%20.rnd%2C%20html.kfi-kb%20.ds-card%20.hint%20%7B%20display%3A%20none%20!important%3B%20%7D%20html.kfi-kb%20.ds-card%20.prompt%20%7B%20font-size%3A%20clamp(20px%2C%206.4vw%2C%2028px)%20!important%3B%20margin%3A%200%20!important%3B%20%7D%20html.kfi-kb%20.ds-mascot%2C%20html.kfi-kb%20.ds-mute%2C%20html.kfi-kb%20.ds-correction%2C%20html.kfi-kb%20%5Bclass*%3D%22SiteMenu-module%22%5D%5Bclass*%3D%22trigger%22%5D%20%7B%20visibility%3A%20hidden%20!important%3B%20%7D%20html.kfi-kb%20.ds-root%20.ds-dock%20%7B%20padding-top%3A%206px%20!important%3B%20padding-bottom%3A%208px%20!important%3B%20%7D%20html.kfi-kb%20.ds-reject%20%7B%20bottom%3A%2076px%20!important%3B%20%7D%20%23kfi-toast%20%7B%20position%3A%20fixed%3B%20left%3A%2050%25%3B%20top%3A%2012px%3B%20transform%3A%20translateX(-50%25)%3B%20z-index%3A%202147483647%3B%20background%3A%20%234de3ff%3B%20color%3A%20%23050a14%3B%20font%3A%20600%2014px%2F1.2%20system-ui%2C%20sans-serif%3B%20padding%3A%208px%2014px%3B%20border-radius%3A%20999px%3B%20box-shadow%3A%200%204px%2016px%20rgba(0%2C0%2C0%2C.4)%3B%20transition%3A%20opacity%20.4s%3B%20pointer-events%3A%20none%3B%20%7D%20%60%3B%20var%20st%20%3D%20document.createElement('style')%3B%20st.id%20%3D%20'kfi-style'%3B%20st.textContent%20%3D%20css%3B%20document.head.appendChild(st)%3B%20var%20root%20%3D%20document.documentElement%3B%20var%20vv%20%3D%20window.visualViewport%3B%20var%20closedHeight%20%3D%200%3B%20var%20cardShift%20%3D%200%3B%20var%20cardTimer%20%3D%200%3B%20var%20raf%20%3D%200%3B%20function%20toast(msg)%20%7B%20var%20t%20%3D%20document.getElementById('kfi-toast')%3B%20if%20(!t)%20%7B%20t%20%3D%20document.createElement('div')%3B%20t.id%20%3D%20'kfi-toast'%3B%20document.body.appendChild(t)%3B%20%7D%20t.textContent%20%3D%20msg%3B%20t.style.opacity%20%3D%20'1'%3B%20clearTimeout(t._h)%3B%20t._h%20%3D%20setTimeout(function%20()%20%7B%20t.style.opacity%20%3D%20'0'%3B%20%7D%2C%201800)%3B%20%7D%20function%20typingInGame()%20%7B%20var%20a%20%3D%20document.activeElement%3B%20return%20!!(a%20%26%26%20a.matches%20%26%26%20a.matches('.ds-root%20.ds-input'))%3B%20%7D%20function%20alignCard()%20%7B%20var%20game%20%3D%20document.querySelector('.ds-root')%3B%20var%20card%20%3D%20game%20%26%26%20game.querySelector('.ds-card%3Anot(.gone)')%3B%20if%20(!card)%20return%3B%20var%20hud%20%3D%20game.querySelector('.ds-hud')%3B%20var%20gameTop%20%3D%20game.getBoundingClientRect().top%3B%20var%20hudBottom%20%3D%20hud%20%3F%20hud.getBoundingClientRect().bottom%20-%20gameTop%20%3A%2050%3B%20var%20natural%20%3D%20card.getBoundingClientRect().top%20-%20gameTop%20-%20cardShift%3B%20var%20shift%20%3D%20Math.round(Math.max(44%2C%20hudBottom)%20%2B%206%20-%20natural)%3B%20if%20(shift%20!%3D%3D%20cardShift)%20%7B%20cardShift%20%3D%20shift%3B%20root.style.setProperty('--kfi-card-shift'%2C%20shift%20%2B%20'px')%3B%20%7D%20%7D%20function%20stopCard()%20%7B%20clearInterval(cardTimer)%3B%20cardTimer%20%3D%200%3B%20cardShift%20%3D%200%3B%20root.style.removeProperty('--kfi-card-shift')%3B%20%7D%20function%20apply(top%2C%20height%2C%20kbOpen)%20%7B%20root.style.setProperty('--kfi-top'%2C%20Math.max(0%2C%20top)%20%2B%20'px')%3B%20root.style.setProperty('--kfi-h'%2C%20height%20%2B%20'px')%3B%20root.classList.add('kfi-typing')%3B%20root.classList.toggle('kfi-kb'%2C%20kbOpen)%3B%20if%20(kbOpen)%20%7B%20alignCard()%3B%20if%20(!cardTimer)%20cardTimer%20%3D%20setInterval(alignCard%2C%20200)%3B%20%7D%20else%20%7B%20stopCard()%3B%20%7D%20%7D%20function%20clear()%20%7B%20stopCard()%3B%20root.classList.remove('kfi-typing'%2C%20'kfi-kb')%3B%20root.style.removeProperty('--kfi-top')%3B%20root.style.removeProperty('--kfi-h')%3B%20%7D%20function%20update()%20%7B%20if%20(!vv)%20return%3B%20var%20layoutH%20%3D%20document.documentElement.clientHeight%3B%20if%20(!typingInGame())%20%7B%20closedHeight%20%3D%20Math.max(layoutH%2C%20vv.height)%3B%20clear()%3B%20return%3B%20%7D%20if%20(Math.abs(vv.scale%20-%201)%20%3E%200.05)%20return%3B%20var%20kbOpen%20%3D%20Math.max(closedHeight%2C%20layoutH)%20-%20vv.height%20%3E%20120%3B%20apply(vv.offsetTop%2C%20vv.height%2C%20kbOpen)%3B%20%7D%20function%20schedule()%20%7B%20if%20(raf)%20return%3B%20raf%20%3D%20requestAnimationFrame(function%20()%20%7B%20raf%20%3D%200%3B%20update()%3B%20%7D)%3B%20%7D%20if%20(vv)%20%7B%20vv.addEventListener('resize'%2C%20schedule)%3B%20vv.addEventListener('scroll'%2C%20schedule)%3B%20%7D%20window.addEventListener('resize'%2C%20schedule)%3B%20window.addEventListener('orientationchange'%2C%20function%20()%20%7B%20closedHeight%20%3D%200%3B%20schedule()%3B%20%7D)%3B%20document.addEventListener('focusin'%2C%20function%20()%20%7B%20schedule()%3B%20%5B100%2C%20250%2C%20450%2C%20700%5D.forEach(function%20(ms)%20%7B%20setTimeout(update%2C%20ms)%3B%20%7D)%3B%20%7D%2C%20true)%3B%20document.addEventListener('focusout'%2C%20function%20()%20%7B%20setTimeout(update%2C%200)%3B%20%7D%2C%20true)%3B%20window.__kfi%20%3D%20%7B%20update%3A%20update%2C%20toast%3A%20toast%2C%20fakeKeyboard%3A%20function%20(px)%20%7B%20if%20(!px)%20%7B%20clear()%3B%20return%3B%20%7D%20apply(0%2C%20document.documentElement.clientHeight%20-%20px%2C%20true)%3B%20%7D%20%7D%3B%20update()%3B%20toast('iPhone%20fix%20on')%3B%20%7D)()%3B</textarea>
+  </details>
+
+  <details>
+    <summary>Want it to switch on by itself in Safari?</summary>
+    <p>Install the free <a href="https://apps.apple.com/app/userscripts/id1463298887">Userscripts</a> app and turn it on in Settings › Apps › Safari › Extensions. Then open <a href="krillion-for-iphone.user.js">this script</a> in Safari, tap the <b>AA</b> button › <b>Userscripts</b>, and tap <b>Install</b>. After that the fix runs every time, with no bookmark tap.</p>
+  </details>
+
+  <p class="fine">Unofficial fan fix, not made by or connected to Krillion. It only changes how the page is laid out on your phone. It doesn't read or change your answers, score or account, and it does nothing on any other site. If the page reloads, tap the bookmark again.</p>
+</main>
+<script>
+{
+  const code = document.getElementById('code');
+  const status = document.getElementById('status');
+  const copyBtn = document.getElementById('copy');
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.value);
+      status.textContent = 'Copied. Now follow the steps below.';
+    } catch (e) {
+      document.querySelector('details').open = true;
+      code.focus();
+      code.select();
+      status.textContent = 'Your browser blocked the button. Copy it from the box below instead.';
+    }
+  });
+
+  code.addEventListener('focus', () => code.select());
+
+  const pick = (which) => {
+    const safari = which === 'safari';
+    document.getElementById('b-safari').setAttribute('aria-pressed', String(safari));
+    document.getElementById('b-chrome').setAttribute('aria-pressed', String(!safari));
+    document.getElementById('s-safari').hidden = !safari;
+    document.getElementById('use-safari').hidden = !safari;
+    document.getElementById('s-chrome').hidden = safari;
+    document.getElementById('use-chrome').hidden = safari;
+  };
+  document.getElementById('b-safari').addEventListener('click', () => pick('safari'));
+  document.getElementById('b-chrome').addEventListener('click', () => pick('chrome'));
+  if (/CriOS/.test(navigator.userAgent)) pick('chrome');
+}
+</script>
+</body>
+</html>
