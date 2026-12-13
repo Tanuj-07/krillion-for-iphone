@@ -5,7 +5,7 @@
 // Diagnostics: open krillion.io/#kfidebug, then run the fix. A panel of live
 // numbers appears at the top; a screenshot of it shows what the phone is doing.
 (function () {
-  var VERSION = '2';
+  var VERSION = '3';
   if (location.hostname.indexOf('krillion') === -1) { alert('Open krillion.io first, then tap this again.'); return; }
   if (window.__kfi) { window.__kfi.update(); window.__kfi.toast('Fix already on'); return; }
 
@@ -32,6 +32,15 @@
     height: var(--kfi-h, 100%) !important; translate: none !important;
   }
   html.kfi-typing .ds-root .ds-dock { bottom: 0 !important; }
+
+  /* Keyboard up: hide the ad (and anything else marked as covering the game) until it closes.
+     Hidden, not removed, so nothing reloads; taps go through to the game. */
+  html.kfi-noad #fixed_container_bottom, html.kfi-noad #fixed_container_bottom *,
+  html.kfi-noad .adhesion_wrapper, html.kfi-noad .adhesion_wrapper *,
+  html.kfi-noad .kr-ad-adhesion-preview, html.kfi-noad .kr-ad-adhesion-preview *,
+  html.kfi-noad [data-kfi-hidden], html.kfi-noad [data-kfi-hidden] * {
+    visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+  }
 
   /* Keyboard up: compact layout */
   html.kfi-kb .ds-hud { padding-top: 4px !important; }
@@ -133,8 +142,38 @@
     if (html.style.getPropertyValue(name) !== v) html.style.setProperty(name, v);
   }
 
-  // Typing: game = visible area (top/height), minus anything covering its bottom
+  // Mark whatever covers the bottom of the visible game (an ad from any network) so
+  // the kfi-noad style hides it. The outermost fixed box is marked, never the game.
+  function hideCoverers(bottomY) {
+    var w = html.clientWidth;
+    var g = game();
+    [0.06, 0.25, 0.5, 0.75, 0.94].forEach(function (fx) {
+      for (var d = 2; d <= 180; d += 8) {
+        var el = document.elementFromPoint(w * fx, bottomY - d);
+        if (!el || el === html || el === document.body || el.closest('.ds-root, #kfi-toast, #kfi-debug')) continue;
+        var box = el;
+        for (var p = el; p && p !== document.body; p = p.parentElement) {
+          var pos = getComputedStyle(p).position;
+          if (pos === 'fixed' || pos === 'sticky') box = p;
+        }
+        if (box !== html && box !== document.body && !(g && box.contains(g))) box.setAttribute('data-kfi-hidden', '');
+      }
+    });
+  }
+  function unhideAll() {
+    html.classList.remove('kfi-noad');
+    document.querySelectorAll('[data-kfi-hidden]').forEach(function (e) { e.removeAttribute('data-kfi-hidden'); });
+  }
+
+  // Typing: game = visible area (top/height). With the keyboard up, ads covering it are
+  // hidden; anything still covering it after that is kept clear by shrinking the game.
   function applyTyping(top, height, kbOpen) {
+    if (kbOpen) {
+      html.classList.add('kfi-noad');
+      hideCoverers(top + height);
+    } else {
+      unhideAll();
+    }
     var cover = coverAbove(top + height);
     info.cover = cover;
     setVar('--kfi-top', Math.max(0, top));
@@ -145,6 +184,7 @@
   }
   function clearTyping() {
     stopCard();
+    unhideAll();
     html.classList.remove('kfi-typing', 'kfi-kb');
     html.style.removeProperty('--kfi-top');
     html.style.removeProperty('--kfi-h');
@@ -209,7 +249,8 @@
       'fix v' + VERSION + '  iOS ' + ios.replace(/_/g, '.') + '  ' + (/CriOS/.test(navigator.userAgent) ? 'Chrome' : 'Safari?') + '\n' +
       'inner ' + innerWidth + 'x' + innerHeight + '  client ' + html.clientWidth + 'x' + html.clientHeight + '  scrollY ' + Math.round(scrollY) + '\n' +
       'vv h ' + (vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) + ' scale ' + vv.scale.toFixed(2) : 'none') + '  closedH ' + closedHeight + '\n' +
-      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  phase ' + (g ? g.dataset.phase : '-') + '\n' +
+      'typing ' + !!info.typing + '  kb ' + !!info.kb + '  phase ' + (g ? g.dataset.phase : '-') +
+      '  adsHidden ' + html.classList.contains('kfi-noad') + '/' + document.querySelectorAll('[data-kfi-hidden]').length + '\n' +
       'siteAd ' + info.base + '  hidden ' + info.hidden + '  cover ' + info.cover + '  lift ' + info.lift + '\n' +
       'game ' + rect('.ds-root') + '  dock ' + rect('.ds-dock') + '  input ' + rect('.ds-input') + '\n' +
       'card ' + rect('.ds-card') + '  adBox ' + rect('#fixed_container_bottom') + ' z ' + (adEl ? getComputedStyle(adEl).zIndex : '-');
